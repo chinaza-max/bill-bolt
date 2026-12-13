@@ -1414,20 +1414,20 @@ class UserService extends NotificationServicePush {
       });
       const settingResult = await this.SettingModel.findByPk(1);
 
-      const priceData = this.convertToJson(
-        merchantAdsModelResult.pricePerThousand
-      );
+      if (merchantAdsModelResult?.pricePerThousand && settingResult) {
+        const priceData = this.convertToJson(
+          merchantAdsModelResult.pricePerThousand
+        );
+        const serviceCharge = this.convertToJson(settingResult.serviceCharge);
+        const gatewayService = this.convertToJson(settingResult.gatewayService);
 
-      const serviceCharge = this.convertToJson(settingResult.serviceCharge);
-
-      const gatewayService = this.convertToJson(settingResult.gatewayService);
-
-      const AmountSummary = this.getdeliveryAmountSummary(
-        priceData,
-        orderResult.amountOrder,
-        serviceCharge,
-        gatewayService
-      );
+        this.getdeliveryAmountSummary(
+          priceData,
+          orderResult.amountOrder,
+          serviceCharge,
+          gatewayService
+        );
+      }
       if (userType === 'client') {
         let estimatedDeliveryTime;
         let distance;
@@ -1444,34 +1444,39 @@ class UserService extends NotificationServicePush {
           );
         }
 
+        const merchantDisplayName =
+          merchantResult?.MerchantProfile?.dataValues?.displayname ||
+          merchantResult?.MerchantProfile?.displayname ||
+          `${merchantResult?.firstName || ''} ${merchantResult?.lastName || ''}`.trim();
+
         return {
           orderDetails: {
             qrCodeHash: orderResult.qrCodeHash,
             id: orderResult.id,
             orderId: orderResult.orderId,
+            orderType: orderResult.orderType,
             distance: distance || orderResult.distance,
             amount: orderResult.amount,
             amountOrder: orderResult.amountOrder,
             orderStatus: orderResult.orderStatus,
             estimatedDeliveryTime,
-            isOnline: userResult.isOnline,
+            isOnline: userResult?.isOnline ?? false,
             startTime: orderResult.startTime,
             endTime: orderResult.endTime,
             clientId: orderResult.clientId,
             merchantId: orderResult.merchantId,
             userDetails: {
-              displayname:
-                merchantResult.MerchantProfile.dataValues.displayname,
-              tel: merchantResult.tel,
-              image: merchantResult.MerchantProfile.imageUrl,
-              merchantAds: merchantAdsModelResult,
+              displayname: merchantDisplayName,
+              tel: merchantResult?.tel || null,
+              image: merchantResult?.MerchantProfile?.imageUrl || null,
+              merchantAds: merchantAdsModelResult || null,
               sourceCoordinate: {
-                lat: userResult.lat,
-                lng: userResult.lng,
+                lat: userResult?.lat || null,
+                lng: userResult?.lng || null,
               },
               destinationCoordinate: {
-                lat: merchantResult.lat,
-                lng: merchantResult.lng,
+                lat: merchantResult?.lat || null,
+                lng: merchantResult?.lng || null,
               },
             },
           },
@@ -8364,37 +8369,6 @@ class UserService extends NotificationServicePush {
       });
 
       if (merchants.length === 0) {
-        const [selfUser, selfProfile, selfCharge, totalDenomCharges, activeSwProfiles] =
-          await Promise.all([
-            this.UserModel.findByPk(userId, {
-              attributes: ['id', 'merchantActivated', 'disableAccount', 'isEmailValid', 'isDeleted'],
-            }),
-            this.MerchantSpecialWithdrawalProfileModel.findOne({
-              where: { merchantId: userId },
-              attributes: ['isEnabled', 'serviceStatus', 'isDeleted'],
-            }),
-            this.MerchantDenominationChargeModel.findOne({
-              where: { merchantId: userId, denominationId: denomination.id },
-              attributes: ['denominationId', 'charge', 'amountPerBundle', 'isDeleted'],
-            }),
-            this.MerchantDenominationChargeModel.count({
-              where: { denominationId: denomination.id, isDeleted: false },
-            }),
-            this.MerchantSpecialWithdrawalProfileModel.count({
-              where: { isEnabled: true, serviceStatus: 'Active', isDeleted: false },
-            }),
-          ]);
-
-        console.log('[SW_DISCOVER_EMPTY]', JSON.stringify({
-          userId,
-          resolvedDenomination: { id: denomination.id, value: denomination.value },
-          bundleCount,
-          selfUser,
-          selfProfile,
-          selfCharge,
-          totalDenomCharges,
-          activeSwProfiles,
-        }));
         return [];
       }
 
