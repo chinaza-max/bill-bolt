@@ -8364,6 +8364,37 @@ class UserService extends NotificationServicePush {
       });
 
       if (merchants.length === 0) {
+        const [selfUser, selfProfile, selfCharge, totalDenomCharges, activeSwProfiles] =
+          await Promise.all([
+            this.UserModel.findByPk(userId, {
+              attributes: ['id', 'merchantActivated', 'disableAccount', 'isEmailValid', 'isDeleted'],
+            }),
+            this.MerchantSpecialWithdrawalProfileModel.findOne({
+              where: { merchantId: userId },
+              attributes: ['isEnabled', 'serviceStatus', 'isDeleted'],
+            }),
+            this.MerchantDenominationChargeModel.findOne({
+              where: { merchantId: userId, denominationId: denomination.id },
+              attributes: ['denominationId', 'charge', 'amountPerBundle', 'isDeleted'],
+            }),
+            this.MerchantDenominationChargeModel.count({
+              where: { denominationId: denomination.id, isDeleted: false },
+            }),
+            this.MerchantSpecialWithdrawalProfileModel.count({
+              where: { isEnabled: true, serviceStatus: 'Active', isDeleted: false },
+            }),
+          ]);
+
+        console.log('[SW_DISCOVER_EMPTY]', JSON.stringify({
+          userId,
+          resolvedDenomination: { id: denomination.id, value: denomination.value },
+          bundleCount,
+          selfUser,
+          selfProfile,
+          selfCharge,
+          totalDenomCharges,
+          activeSwProfiles,
+        }));
         return [];
       }
 
