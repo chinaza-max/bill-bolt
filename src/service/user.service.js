@@ -2171,6 +2171,7 @@ class UserService extends NotificationServicePush {
       accountStatus,
       isOnline,
       merchantActivated,
+      isEmailValid,
       country,
     } = await userUtil.verifyHandleGetUsers.validateAsync(data);
 
@@ -2193,6 +2194,7 @@ class UserService extends NotificationServicePush {
       if (isOnline != null) whereCondition.isOnline = isOnline;
       if (merchantActivated != null)
         whereCondition.merchantActivated = merchantActivated;
+      if (isEmailValid != null) whereCondition.isEmailValid = isEmailValid;
       if (country) whereCondition.country = { [Op.like]: `%${country}%` };
 
       const includeConditions = [

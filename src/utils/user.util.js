@@ -224,6 +224,7 @@ class UserUtil {
       .optional(),
     isOnline: Joi.boolean().allow(null).optional(),
     merchantActivated: Joi.boolean().allow(null).optional(),
+    isEmailValid: Joi.boolean().allow(null).optional(),
     country: Joi.string().allow('', null).optional(),
   });
 
