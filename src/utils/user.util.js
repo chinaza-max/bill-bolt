@@ -614,6 +614,7 @@ class UserUtil {
         Joi.object({
           denominationId: Joi.number().integer().required(),
           charge: Joi.number().integer().min(0).required(),
+          amountPerBundle: Joi.number().integer().positive().required(),
         })
       )
       .min(1)
@@ -624,7 +625,7 @@ class UserUtil {
     userId: Joi.number().integer().required(),
     merchantId: Joi.number().integer().required(),
     denominationId: Joi.number().integer().required(),
-    amount: Joi.number().integer().positive().required(),
+    bundleCount: Joi.number().integer().min(1).required(),
     deliveryLat: Joi.string().optional(),
     deliveryLng: Joi.string().optional(),
   });
@@ -633,7 +634,7 @@ class UserUtil {
     userId: Joi.number().integer().required(),
     merchantId: Joi.number().integer().required(),
     denominationId: Joi.number().integer().required(),
-    amount: Joi.number().integer().positive().required(),
+    bundleCount: Joi.number().integer().min(1).required(),
     deliveryLat: Joi.string().optional(),
     deliveryLng: Joi.string().optional(),
     deliveryAddress: Joi.string().optional(),
@@ -671,12 +672,12 @@ class UserUtil {
 
   verifyHandleDiscoverSpecialWithdrawalMerchants = Joi.object({
     userId: Joi.number().integer().required(),
-    amount: Joi.number().integer().positive().required(),
+    bundleCount: Joi.number().integer().min(1).default(1),
     denominationId: Joi.number().integer().optional(),
     denominationValue: Joi.number().integer().optional(),
     deliveryLat: Joi.string().optional(),
     deliveryLng: Joi.string().optional(),
-  });
+  }).or('denominationId', 'denominationValue');
 
   verifyHandleAdminUpdateMerchantSWStatus = Joi.object({
     userId: Joi.number().integer().required(),

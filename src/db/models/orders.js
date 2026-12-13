@@ -128,6 +128,18 @@ export function init(connection) {
         type: DataTypes.INTEGER,
         allowNull: true,
       },
+      bundleCount: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      amountPerBundle: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      chargePerBundle: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
       merchantCharge: {
         type: DataTypes.INTEGER,
         allowNull: false,

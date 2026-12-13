@@ -829,13 +829,91 @@
           "response": []
         },
         {
+          "name": "Discover SW Merchants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/sw/discover?denominationValue=5&bundleCount=2&deliveryLat=6.4281&deliveryLng=3.4219",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "sw",
+                "discover"
+              ],
+              "query": [
+                {
+                  "key": "denominationValue",
+                  "value": "5"
+                },
+                {
+                  "key": "bundleCount",
+                  "value": "2"
+                },
+                {
+                  "key": "deliveryLat",
+                  "value": "6.4281"
+                },
+                {
+                  "key": "deliveryLng",
+                  "value": "3.4219"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success - Customer Bears Company Charge (10% of 2000 = 200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/user/sw/discover?denominationValue=5&bundleCount=2&deliveryLat=6.4281&deliveryLng=3.4219",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "sw",
+                    "discover"
+                  ],
+                  "query": [
+                    {
+                      "key": "denominationValue",
+                      "value": "5"
+                    },
+                    {
+                      "key": "bundleCount",
+                      "value": "2"
+                    },
+                    {
+                      "key": "deliveryLat",
+                      "value": "6.4281"
+                    },
+                    {
+                      "key": "deliveryLng",
+                      "value": "3.4219"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Qualified merchants discovered successfully\",\n  \"data\": [\n    {\n      \"merchantId\": 12,\n      \"displayName\": \"Lekki Cash Hub\",\n      \"distanceMeters\": 450,\n      \"distanceFormatted\": \"450 m\",\n      \"rating\": 4.9,\n      \"denominationId\": 1,\n      \"selectedDenomination\": 5,\n      \"bundleCount\": 2,\n      \"amountPerBundle\": 15000,\n      \"chargePerBundle\": 1000,\n      \"merchantServiceCharge\": 2000,\n      \"estimatedTransportationFee\": 0,\n      \"estimatedTotalPayableAmount\": 32200,\n      \"estimatedDeliveryTime\": \"6 mins\",\n      \"availability\": \"Available\",\n      \"amount\": 30000,\n      \"companyTotalCharge\": 200,\n      \"chargeBearer\": \"Customer\",\n      \"state\": \"Lagos\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
           "name": "Get Cost Quotation",
           "request": {
             "method": "POST",
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"merchantId\": 12,\n  \"denominationId\": 7,\n  \"amount\": 10000,\n  \"deliveryLat\": \"6.4281\",\n  \"deliveryLng\": \"3.4219\"\n}",
+              "raw": "{\n  \"merchantId\": 12,\n  \"denominationId\": 1,\n  \"bundleCount\": 2,\n  \"deliveryLat\": \"6.4281\",\n  \"deliveryLng\": \"3.4219\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -854,7 +932,39 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "Success - Bundle Quotation",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"merchantId\": 12,\n  \"denominationId\": 1,\n  \"bundleCount\": 2,\n  \"deliveryLat\": \"6.4281\",\n  \"deliveryLng\": \"3.4219\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/user/sw/quotation",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "sw",
+                    "quotation"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Quotation generated successfully\",\n  \"data\": {\n    \"bundleCount\": 2,\n    \"amountPerBundle\": 15000,\n    \"chargePerBundle\": 1000,\n    \"amount\": 30000,\n    \"denomination\": {\n      \"id\": 1,\n      \"value\": 5,\n      \"currency\": \"NGN\"\n    },\n    \"merchantCharge\": 2000,\n    \"transportationCharge\": 0,\n    \"companyCharge\": 200,\n    \"companyChargePercentage\": 10,\n    \"chargeBearer\": \"Customer\",\n    \"distance\": 450,\n    \"totalAmount\": 32200,\n    \"merchantDeduction\": 0,\n    \"merchantPayout\": 32000,\n    \"platformRevenue\": 200\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Create SW Request",
@@ -863,7 +973,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"merchantId\": 12,\n  \"denominationId\": 7,\n  \"amount\": 10000,\n  \"deliveryLat\": \"6.4281\",\n  \"deliveryLng\": \"3.4219\",\n  \"deliveryAddress\": \"12 Admiralty Way, Lekki Phase 1\"\n}",
+              "raw": "{\n  \"merchantId\": 12,\n  \"denominationId\": 1,\n  \"bundleCount\": 2,\n  \"deliveryLat\": \"6.4281\",\n  \"deliveryLng\": \"3.4219\",\n  \"deliveryAddress\": \"12 Admiralty Way, Lekki Phase 1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1022,7 +1132,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"charges\": [\n    { \"denominationId\": 7, \"charge\": 150 },\n    { \"denominationId\": 8, \"charge\": 250 }\n  ]\n}",
+              "raw": "{\n  \"charges\": [\n    { \"denominationId\": 1, \"charge\": 1000, \"amountPerBundle\": 15000 },\n    { \"denominationId\": 7, \"charge\": 1500, \"amountPerBundle\": 50000 }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1042,7 +1152,40 @@
               ]
             }
           },
-          "response": []
+          "response": [
+            {
+              "name": "Success - Set Bundle Pricing",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"charges\": [\n    { \"denominationId\": 1, \"charge\": 1000, \"amountPerBundle\": 15000 },\n    { \"denominationId\": 7, \"charge\": 1500, \"amountPerBundle\": 50000 }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/user/sw/merchant/charges",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "user",
+                    "sw",
+                    "merchant",
+                    "charges"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"status\": 200,\n  \"message\": \"Charges updated successfully\",\n  \"data\": [\n    {\n      \"id\": 1,\n      \"merchantId\": 12,\n      \"denominationId\": 1,\n      \"charge\": 1000,\n      \"amountPerBundle\": 15000,\n      \"isDeleted\": false\n    },\n    {\n      \"id\": 2,\n      \"merchantId\": 12,\n      \"denominationId\": 7,\n      \"charge\": 1500,\n      \"amountPerBundle\": 50000,\n      \"isDeleted\": false\n    }\n  ]\n}"
+            }
+          ]
         },
         {
           "name": "Get Merchant SW Earnings",

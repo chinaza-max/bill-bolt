@@ -23,6 +23,11 @@ export function init(connection) {
         allowNull: false,
         defaultValue: 0,
       },
+      amountPerBundle: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+      },
       isDeleted: {
         type: DataTypes.BOOLEAN,
         allowNull: false,
