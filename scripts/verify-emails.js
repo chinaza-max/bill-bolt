@@ -10,7 +10,8 @@ import { User } from '../src/db/models/index.js';
  */
 export const EMAILS_TO_VERIFY = [
   // 'example@gmail.com',
-  'handsofpk@gmail.com'
+  'handsofpk@gmail.com',
+  'hamletking249@gmail.com'
 ];
 
 export async function verifyManualEmails(emails = EMAILS_TO_VERIFY) {
