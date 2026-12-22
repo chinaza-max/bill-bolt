@@ -7116,6 +7116,12 @@ class UserService extends NotificationServicePush {
     const cLat = parseFloat(clientLat);
     const cLng = parseFloat(clientLng);
 
+    // Avoid external routing API road-snapping drift when both users are at the same spot (< 15m)
+    const directDistance = this._haversineDistance(mLat, mLng, cLat, cLng);
+    if (directDistance < 15) {
+      return 0;
+    }
+
     // Try routing API first, fallback to Haversine
     try {
       await this.#waitGeoRateLimit();
@@ -8462,12 +8468,13 @@ class UserService extends NotificationServicePush {
         const merchantProfile = m.MerchantProfile;
 
         // Proximity (straight-line distance, in meters)
-        const distance = this._haversineDistance(
+        const rawDistance = this._haversineDistance(
           Number(clientLat),
           Number(clientLng),
           Number(m.lat),
           Number(m.lng)
         );
+        const distance = rawDistance < 15 ? 0 : rawDistance;
 
         // Transportation fee
         const transportationCharge = Math.round(
