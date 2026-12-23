@@ -1970,14 +1970,19 @@ class UserService extends NotificationServicePush {
   }
 
   async getLocationName(lat, lng) {
+    if (!lat || !lng) return null;
+
+    // 1. Primary: Nominatim
     try {
       await this.#waitGeoRateLimit();
 
-      const response = await axios.get(serverConfig.REVERSE_GEOCODING, {
+      const geoUrl =
+        serverConfig.REVERSE_GEOCODING ||
+        'https://nominatim.openstreetmap.org/reverse';
+      const response = await axios.get(geoUrl, {
         params: { lat, lon: lng, format: 'json', addressdetails: 1 },
         headers: {
-          'User-Agent': 'billbolt/1.0 (https://merch-cash-link.lovable.app)',
-          Referer: 'https://merch-cash-link.lovable.app',
+          'User-Agent': 'billbolt/1.0 (https://fidopoint-app.netlify.app)',
         },
         timeout: 6000,
       });
@@ -1985,41 +1990,49 @@ class UserService extends NotificationServicePush {
       this.#lastGeoRequestTime = Date.now();
 
       const addr = response.data?.address;
-      if (!addr) return null;
-
-      // Prefer Local Government Area (Nominatim puts Nigerian LGAs in county/city_district/municipality),
-      // falling back to State if LGA is unavailable
-      const lga =
-        addr.county ||
-        addr.city_district ||
-        addr.municipality ||
-        addr.local_government;
-      const state = addr.state || addr.state_district || addr.region;
-      const place = addr.city || addr.town || addr.suburb || addr.village;
-
-      return lga || state || place || null;
-
-      /**  {
-      id: "uuid-789",
-      avatar: null,
-      email: "nocoords@gmail.com",
-      name: "Emeka Obi",
-      walletBalance: 0,
-      orders: 0,
-      dateJoined: "2025-03-01T08:00:00.000Z",
-      accountStatus: "Active",
-      merchantStatus: false,
-      merchantAccountStatus: null,
-      tel: "+2348011111111",
-      isOnline: false,
-      lat: null,
-      lng: null,
-      location: null,             // ⛔ no lat/lng so skipped geocoding
-      updatedAt: "2025-03-01T08:00:00.000Z",
-    }, */
-    } catch {
-      return null;
+      if (addr) {
+        const lga =
+          addr.county ||
+          addr.city_district ||
+          addr.municipality ||
+          addr.local_government;
+        const state = addr.state || addr.state_district || addr.region;
+        const place = addr.city || addr.town || addr.suburb || addr.village;
+        const resolved = lga || state || place || null;
+        if (resolved) return resolved;
+      }
+    } catch (err) {
+      console.warn(
+        '[getLocationName] Nominatim failed:',
+        err?.response?.status || err?.message
+      );
     }
+
+    // 2. Fallback: Photon (does not block shared cloud IPs like Render)
+    try {
+      const photonRes = await axios.get('https://photon.komoot.io/reverse', {
+        params: { lat, lon: lng },
+        timeout: 6000,
+      });
+      const props = photonRes.data?.features?.[0]?.properties;
+      if (props) {
+        return (
+          props.county ||
+          props.district ||
+          props.state ||
+          props.city ||
+          props.locality ||
+          null
+        );
+      }
+    } catch (err) {
+      console.warn(
+        '[getLocationName] Photon fallback failed:',
+        err?.response?.status || err?.message
+      );
+    }
+
+    return null;
   }
   /*
   async handleGetUsers(data) {
