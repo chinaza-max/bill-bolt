@@ -306,12 +306,30 @@ class UserService extends NotificationServicePush {
 
       const UserModelResult = await this.UserModel.findByPk(userId);
 
-      // If coordinates change, reset state to null so the background cron task updates it
+      // Only reset cached state if coordinates moved > 100m (or state is missing/'Unknown')
       if (
         (updateData.lat && updateData.lat !== UserModelResult.lat) ||
         (updateData.lng && updateData.lng !== UserModelResult.lng)
       ) {
-        updateData.state = null;
+        const prevLat = parseFloat(UserModelResult.lat);
+        const prevLng = parseFloat(UserModelResult.lng);
+        const nextLat = parseFloat(updateData.lat ?? UserModelResult.lat);
+        const nextLng = parseFloat(updateData.lng ?? UserModelResult.lng);
+        const moved =
+          Number.isFinite(prevLat) &&
+          Number.isFinite(prevLng) &&
+          Number.isFinite(nextLat) &&
+          Number.isFinite(nextLng)
+            ? this._haversineDistance(prevLat, prevLng, nextLat, nextLng)
+            : Infinity;
+
+        if (
+          moved > 100 ||
+          !UserModelResult.state ||
+          UserModelResult.state === 'Unknown'
+        ) {
+          updateData.state = null;
+        }
       }
 
       if (file) {
@@ -1962,7 +1980,7 @@ class UserService extends NotificationServicePush {
           'User-Agent': 'billbolt/1.0 (https://merch-cash-link.lovable.app)',
           Referer: 'https://merch-cash-link.lovable.app',
         },
-        timeout: 3000,
+        timeout: 6000,
       });
 
       this.#lastGeoRequestTime = Date.now();
@@ -8458,83 +8476,96 @@ class UserService extends NotificationServicePush {
       }
 
       // 7. Calculate details for each merchant card
-      const qualifiedMerchants = merchants.map((m) => {
-        const profile = m.SpecialWithdrawalProfile;
-        const chargeRecord = m.DenominationCharges[0];
-        const amountPerBundle = chargeRecord.amountPerBundle;
-        const chargePerBundle = chargeRecord.charge;
-        const amount = bundleCount * amountPerBundle;
-        const merchantCharge = bundleCount * chargePerBundle;
-        const merchantProfile = m.MerchantProfile;
+      const qualifiedMerchants = await Promise.all(
+        merchants.map(async (m) => {
+          const profile = m.SpecialWithdrawalProfile;
+          const chargeRecord = m.DenominationCharges[0];
+          const amountPerBundle = chargeRecord.amountPerBundle;
+          const chargePerBundle = chargeRecord.charge;
+          const amount = bundleCount * amountPerBundle;
+          const merchantCharge = bundleCount * chargePerBundle;
+          const merchantProfile = m.MerchantProfile;
 
-        // Proximity (straight-line distance, in meters)
-        const rawDistance = this._haversineDistance(
-          Number(clientLat),
-          Number(clientLng),
-          Number(m.lat),
-          Number(m.lng)
-        );
-        const distance = rawDistance < 15 ? 0 : rawDistance;
+          // Resolve missing/Unknown state on-the-fly and cache on User
+          let merchantState =
+            m.state && m.state !== 'Unknown' ? m.state : null;
+          if (!merchantState && m.lat && m.lng) {
+            const geocoded = await this.getLocationName(m.lat, m.lng);
+            if (geocoded) {
+              merchantState = geocoded;
+              m.update({ state: geocoded }).catch(() => {});
+            }
+          }
 
-        // Transportation fee
-        const transportationCharge = Math.round(
-          distance * setting.defaultTransportationPricePerMeter
-        );
+          // Proximity (straight-line distance, in meters)
+          const rawDistance = this._haversineDistance(
+            Number(clientLat),
+            Number(clientLng),
+            Number(m.lat),
+            Number(m.lng)
+          );
+          const distance = rawDistance < 15 ? 0 : rawDistance;
 
-        // Company charge calculation (based on overall merchantCharge)
-        const chargeBearer = setting.specialWithdrawalChargeBearer;
-        const pricing = this._computeSpecialWithdrawalPricing({
-          amount,
-          merchantCharge,
-          transportationCharge,
-          companyChargePercentage:
-            setting.specialWithdrawalCompanyChargePercentage,
-          chargeBearer,
-        });
-        const companyTotalCharge = pricing.companyCharge;
-        const totalAmount = pricing.customerTotal;
+          // Transportation fee
+          const transportationCharge = Math.round(
+            distance * setting.defaultTransportationPricePerMeter
+          );
 
-        // Availability status
-        const maxOrders = setting.maxOrderPerMerchant || 5;
-        const activeCount = activeOrdersCountMap[m.id] || 0;
-        const availability = activeCount >= maxOrders ? 'Busy' : 'Available';
+          // Company charge calculation (based on overall merchantCharge)
+          const chargeBearer = setting.specialWithdrawalChargeBearer;
+          const pricing = this._computeSpecialWithdrawalPricing({
+            amount,
+            merchantCharge,
+            transportationCharge,
+            companyChargePercentage:
+              setting.specialWithdrawalCompanyChargePercentage,
+            chargeBearer,
+          });
+          const companyTotalCharge = pricing.companyCharge;
+          const totalAmount = pricing.customerTotal;
 
-        // Stats for sorting
-        const stats = statsMap[m.id];
-        const successRate =
-          stats.total > 0 ? stats.completed / stats.total : 1.0;
-        const avgCompletionTime =
-          stats.completedDurationCount > 0
-            ? stats.totalDuration / stats.completedDurationCount
-            : 900; // default 15 minutes in seconds//
+          // Availability status
+          const maxOrders = setting.maxOrderPerMerchant || 5;
+          const activeCount = activeOrdersCountMap[m.id] || 0;
+          const availability = activeCount >= maxOrders ? 'Busy' : 'Available';
 
-        const displayName =
-          merchantProfile?.displayName || `${m.firstName} ${m.lastName}`;
-        return {
-          id: m.id,
-          displayName,
-          state: m.state,
-          firstName: m.firstName,
-          lastName: m.lastName,
-          distanceMeters: Math.round(distance), // raw distance in meters
-          rating: parseFloat(profile?.rating || 5.0),
-          bundleCount,
-          amountPerBundle,
-          chargePerBundle,
-          serviceCharge: merchantCharge,
-          transportationFee: transportationCharge,
-          totalAmountPayable: totalAmount,
-          estimatedDeliveryTime: this.getEstimatedDeliveryTimeByFoot(
-            distance / 1000 // convert meters → km for the walking-speed calculation
-          ),
-          amount,
-          availability,
-          successRate,
-          avgCompletionTime,
-          companyTotalCharge,
-          chargeBearer,
-        };
-      });
+          // Stats for sorting
+          const stats = statsMap[m.id];
+          const successRate =
+            stats.total > 0 ? stats.completed / stats.total : 1.0;
+          const avgCompletionTime =
+            stats.completedDurationCount > 0
+              ? stats.totalDuration / stats.completedDurationCount
+              : 900; // default 15 minutes in seconds//
+
+          const displayName =
+            merchantProfile?.displayName || `${m.firstName} ${m.lastName}`;
+          return {
+            id: m.id,
+            displayName,
+            state: merchantState,
+            firstName: m.firstName,
+            lastName: m.lastName,
+            distanceMeters: Math.round(distance), // raw distance in meters
+            rating: parseFloat(profile?.rating || 5.0),
+            bundleCount,
+            amountPerBundle,
+            chargePerBundle,
+            serviceCharge: merchantCharge,
+            transportationFee: transportationCharge,
+            totalAmountPayable: totalAmount,
+            estimatedDeliveryTime: this.getEstimatedDeliveryTimeByFoot(
+              distance / 1000 // convert meters → km for the walking-speed calculation
+            ),
+            amount,
+            availability,
+            successRate,
+            avgCompletionTime,
+            companyTotalCharge,
+            chargeBearer,
+          };
+        })
+      );
 
       // 8. Multi-level Sort matching the priority:
       // 1. Distance (closest first)
@@ -8597,7 +8628,7 @@ class UserService extends NotificationServicePush {
         amount: m.amount,
         companyTotalCharge: m.companyTotalCharge,
         chargeBearer: m.chargeBearer,
-        state: m.state || 'Unknown',
+        state: m.state || null,
       }));
     } catch (error) {
       if (error.name === 'NotFoundError' || error.name === 'BadRequestError') {
