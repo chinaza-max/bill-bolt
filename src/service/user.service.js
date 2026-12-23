@@ -1975,7 +1975,7 @@ class UserService extends NotificationServicePush {
       await this.#waitGeoRateLimit();
 
       const response = await axios.get(serverConfig.REVERSE_GEOCODING, {
-        params: { lat, lon: lng, format: 'json' },
+        params: { lat, lon: lng, format: 'json', addressdetails: 1 },
         headers: {
           'User-Agent': 'billbolt/1.0 (https://merch-cash-link.lovable.app)',
           Referer: 'https://merch-cash-link.lovable.app',
@@ -1988,19 +1988,17 @@ class UserService extends NotificationServicePush {
       const addr = response.data?.address;
       if (!addr) return null;
 
-      return (
-        addr.city ||
-        addr.town ||
-        addr.village ||
-        addr.suburb ||
-        addr.municipality ||
-        addr.state ||
-        addr.state_district ||
+      // Prefer Local Government Area (Nominatim puts Nigerian LGAs in county/city_district/municipality),
+      // falling back to State if LGA is unavailable
+      const lga =
         addr.county ||
-        addr.region ||
-        addr.country ||
-        null
-      );
+        addr.city_district ||
+        addr.municipality ||
+        addr.local_government;
+      const state = addr.state || addr.state_district || addr.region;
+      const place = addr.city || addr.town || addr.suburb || addr.village;
+
+      return lga || state || place || null;
 
       /**  {
       id: "uuid-789",
