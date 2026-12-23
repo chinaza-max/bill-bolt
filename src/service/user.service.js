@@ -1973,7 +1973,9 @@ class UserService extends NotificationServicePush {
     try {
       return await this.TransactionModel.findAll();
     } catch (error) {
-      console.error('Error fetching transactions with details:', error);
+
+
+      console.error('Error fetching transactions  details:', error);
       throw new SystemError(error.name, error.parent);
     }
   }
