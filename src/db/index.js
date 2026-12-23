@@ -20,6 +20,12 @@ class DB {
         port: Number(serverConfig.DB_PORT),
         database: serverConfig.DB_NAME,
         logQueryParameters: true,
+            dialectOptions: {
+            ssl: {
+              minVersion: 'TLSv1.2',
+              rejectUnauthorized: true,
+            },
+          },
         /*
       dialectOptions: {
         ssl: {
