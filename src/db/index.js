@@ -276,6 +276,9 @@ this.sequelize.query(disableForeignKeyChecks)
       { name: 'cancelledAt', definition: 'DATETIME NULL' },
       { name: 'amount', definition: 'INTEGER NULL' },
       { name: 'denominationId', definition: 'INTEGER NULL' },
+      { name: 'bundleCount', definition: 'INTEGER NULL' },
+      { name: 'amountPerBundle', definition: 'INTEGER NULL' },
+      { name: 'chargePerBundle', definition: 'INTEGER NULL' },
       { name: 'merchantCharge', definition: 'INTEGER NOT NULL DEFAULT 0' },
       { name: 'transportationCharge', definition: 'INTEGER NOT NULL DEFAULT 0' },
       { name: 'companyCharge', definition: 'INTEGER NOT NULL DEFAULT 0' },
@@ -320,6 +323,18 @@ this.sequelize.query(disableForeignKeyChecks)
       );
     } catch (err) {
       console.error('[DB Alter] Error modifying serviceStatus column:', err.message);
+    }
+
+    // ─── SPECIAL WITHDRAWAL: Add bundle pricing column ───────────────
+    try {
+      await this.sequelize.query(
+        'ALTER TABLE `MerchantDenominationCharge` ADD `amountPerBundle` INT NOT NULL DEFAULT 0;'
+      );
+      console.log('[DB Alter] Added MerchantDenominationCharge.amountPerBundle');
+    } catch (err) {
+      if (err.original?.errno !== 1060 && !err.message.includes('Duplicate column')) {
+        console.error('[DB Alter] Error adding MerchantDenominationCharge.amountPerBundle:', err.message);
+      }
     }
 
     // ─── IDENTITY VERIFICATION: Add new Setting columns ───────────────
