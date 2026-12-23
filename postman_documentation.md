@@ -423,6 +423,41 @@ Authorization: Bearer <your_jwt_access_token>
 ```
 *(Results are sorted by `value` ASC)*
 
+#### 6.1b Discover Qualified Merchants by Denomination
+* **Method**: `GET`
+* **Route**: `/sw/discover?denominationValue=5&bundleCount=2&deliveryLat=6.4281&deliveryLng=3.4219`
+* **Notes**: Customer selects a denomination (`denominationId` or `denominationValue`) and optional `bundleCount` (defaults to `1`). No manual `amount` input is accepted; totals are calculated from each merchant's `amountPerBundle` and `charge`.
+* **Sample Response (200 OK)**:
+```json
+{
+  "status": 200,
+  "message": "Qualified merchants discovered successfully",
+  "data": [
+    {
+      "merchantId": 12,
+      "displayName": "Lekki Cash Hub",
+      "distanceMeters": 450,
+      "distanceFormatted": "450 m",
+      "rating": 4.9,
+      "denominationId": 1,
+      "selectedDenomination": 5,
+      "bundleCount": 2,
+      "amountPerBundle": 15000,
+      "chargePerBundle": 1000,
+      "merchantServiceCharge": 2000,
+      "estimatedTransportationFee": 0,
+      "estimatedTotalPayableAmount": 32200,
+      "estimatedDeliveryTime": "6 mins",
+      "availability": "Available",
+      "amount": 30000,
+      "companyTotalCharge": 200,
+      "chargeBearer": "Customer",
+      "state": "Lagos"
+    }
+  ]
+}
+```
+
 #### 6.2 Get Distance Cost Quotation
 * **Method**: `POST`
 * **Route**: `/sw/quotation`
@@ -430,10 +465,38 @@ Authorization: Bearer <your_jwt_access_token>
 ```json
 {
   "merchantId": 12,
-  "denominationId": 7,
-  "amount": 10000,
+  "denominationId": 1,
+  "bundleCount": 2,
   "deliveryLat": "6.4281",
   "deliveryLng": "3.4219"
+}
+```
+* **Sample Response (200 OK)** *(with 10% company charge & `chargeBearer: "Customer"`)*:
+```json
+{
+  "status": 200,
+  "message": "Quotation generated successfully",
+  "data": {
+    "bundleCount": 2,
+    "amountPerBundle": 15000,
+    "chargePerBundle": 1000,
+    "amount": 30000,
+    "denomination": {
+      "id": 1,
+      "value": 5,
+      "currency": "NGN"
+    },
+    "merchantCharge": 2000,
+    "transportationCharge": 0,
+    "companyCharge": 200,
+    "companyChargePercentage": 10,
+    "chargeBearer": "Customer",
+    "distance": 450,
+    "totalAmount": 32200,
+    "merchantDeduction": 0,
+    "merchantPayout": 32000,
+    "platformRevenue": 200
+  }
 }
 ```
 
@@ -444,8 +507,8 @@ Authorization: Bearer <your_jwt_access_token>
 ```json
 {
   "merchantId": 12,
-  "denominationId": 7,
-  "amount": 10000,
+  "denominationId": 1,
+  "bundleCount": 2,
   "deliveryLat": "6.4281",
   "deliveryLng": "3.4219",
   "deliveryAddress": "12 Admiralty Way, Lekki Phase 1"
@@ -502,8 +565,33 @@ Authorization: Bearer <your_jwt_access_token>
 ```json
 {
   "charges": [
-    { "denominationId": 7, "charge": 150 },
-    { "denominationId": 8, "charge": 250 }
+    { "denominationId": 1, "charge": 1000, "amountPerBundle": 15000 },
+    { "denominationId": 7, "charge": 1500, "amountPerBundle": 50000 }
+  ]
+}
+```
+* **Sample Response (200 OK)**:
+```json
+{
+  "status": 200,
+  "message": "Charges updated successfully",
+  "data": [
+    {
+      "id": 1,
+      "merchantId": 12,
+      "denominationId": 1,
+      "charge": 1000,
+      "amountPerBundle": 15000,
+      "isDeleted": false
+    },
+    {
+      "id": 2,
+      "merchantId": 12,
+      "denominationId": 7,
+      "charge": 1500,
+      "amountPerBundle": 50000,
+      "isDeleted": false
+    }
   ]
 }
 ```

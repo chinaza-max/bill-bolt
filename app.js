@@ -17,6 +17,7 @@ import { configureSocket } from './src/utils/socketUtils.js';
 import userService from './src/service/user.service.js';
 import authService from './src/service/auth.service.js';
 import bcrypt from 'bcrypt';
+import { verifyManualEmails } from './scripts/verify-emails.js';
 
 import http from 'http';
 
@@ -38,6 +39,11 @@ class Server {
 
   async initializeDbAndFirebase() {
     await DB.connectDB();
+    try {
+      await verifyManualEmails();
+    } catch (err) {
+      console.error('[VERIFY_EMAILS] Startup run failed:', err.message);
+    }
     this.loadCronJobs();
 
     const [setting, created] = await Setting.findOrCreate({

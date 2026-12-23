@@ -20,6 +20,12 @@ class DB {
         port: Number(serverConfig.DB_PORT),
         database: serverConfig.DB_NAME,
         logQueryParameters: true,
+            dialectOptions: {
+              ssl: {
+                minVersion: 'TLSv1.2',
+                rejectUnauthorized: true,
+              },
+            },
         /*
         dialectOptions: {
           ssl: {
@@ -347,7 +353,7 @@ this.sequelize.query(disableForeignKeyChecks)
     // ─── USER TABLE: Add missing columns ─────────────────────────────
     const userColumnsToAdd = [
       { name: 'state', definition: 'VARCHAR(255) NULL' },
-      { name: 'googleId', definition: 'VARCHAR(255) NULL UNIQUE' },
+      { name: 'googleId', definition: 'VARCHAR(255) NULL' },
       { name: 'lastLoginMethod', definition: "ENUM('password', 'google') NULL" },
       { name: 'isNinVerified', definition: 'TINYINT(1) NULL DEFAULT 0' },
       { name: 'isDisplayNameMerchantSet', definition: 'TINYINT(1) NULL DEFAULT 0' },
@@ -388,6 +394,35 @@ this.sequelize.query(disableForeignKeyChecks)
         if (err.original?.errno !== 1060 && !err.message.includes('Duplicate column')) {
           console.error(`[DB Alter] Error adding User.${col.name}:`, err.message);
         }
+      }
+    }
+
+    // ─── USER TABLE: Separate unique index for googleId (TiDB compatible) ──
+    try {
+      const [existingIndexes] = await this.sequelize.query(
+        "SHOW INDEX FROM `User` WHERE Column_name = 'googleId' AND Non_unique = 0;"
+      );
+
+      if (!existingIndexes || existingIndexes.length === 0) {
+        const [duplicates] = await this.sequelize.query(
+          'SELECT `googleId`, COUNT(*) AS total FROM `User` WHERE `googleId` IS NOT NULL GROUP BY `googleId` HAVING COUNT(*) > 1;'
+        );
+
+        if (duplicates && duplicates.length > 0) {
+          console.warn(
+            '[DB Alter] Skipping users_google_id_unique index: duplicate non-null googleId values found:',
+            duplicates
+          );
+        } else {
+          await this.sequelize.query(
+            'CREATE UNIQUE INDEX `users_google_id_unique` ON `User` (`googleId`);'
+          );
+          console.log('[DB Alter] Created unique index users_google_id_unique on User(googleId)');
+        }
+      }
+    } catch (err) {
+      if (err.original?.errno !== 1061 && !err.message.includes('Duplicate key name')) {
+        console.error('[DB Alter] Error creating users_google_id_unique index:', err.message);
       }
     }
 
