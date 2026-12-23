@@ -21,11 +21,11 @@ class DB {
         database: serverConfig.DB_NAME,
         logQueryParameters: true,
             dialectOptions: {
-            ssl: {
-              minVersion: 'TLSv1.2',
-              rejectUnauthorized: true,
-            },
-          },
+              ssl: {
+                minVersion: 'TLSv1.2',
+                rejectUnauthorized: true,
+              },
+            }
         /*
       dialectOptions: {
         ssl: {
