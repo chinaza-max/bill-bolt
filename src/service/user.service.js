@@ -7087,6 +7087,7 @@ class UserService extends NotificationServicePush {
                 'lng',
                 'isOnline',
                 'state',
+                'updatedAt',
               ],
             },
           ],
